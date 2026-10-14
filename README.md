@@ -177,6 +177,16 @@ Server side lives in twicehub-web: `includes/packages.php`, `hub/packages_api.ph
 - `GET  {endpointBaseUrl}/sdk/wallet/grants?user_id=` — header `X-App-Key`; returns `{ ok, grants:
   [{ id, currency, amount, note, created_at }] }` (pending + delivered-but-unacknowledged).
 
+## Version check
+The TwiceSDK prefab asks `/sdk/version-check` at launch: below the panel's **minimum** → forced update
+(the window cannot be closed), below **latest** → optional update. `TwiceSettings > Version Check`:
+- **Retry Until Answered** (off by default): no answer is not "no update"; the check is retried until
+  the backend answers, and `Twice.VersionGatePassed` stays false until then.
+- **Prompt Optional Update** (on by default): off = only a forced update shows the window.
+- **Fallback Apple App Id**: iOS store link when the panel has none.
+
+Loading screen: wait for `Twice.VersionGatePassed && !Twice.IsUpdateForced` (or `Twice.OnVersionGatePassed`).
+
 ## Versioning
 Public `TwiceAnalytics.*` / `TwiceRemoteConfig.*` methods are the API contract. Changes follow
 [SemVer](https://semver.org/); see `CHANGELOG.md`.

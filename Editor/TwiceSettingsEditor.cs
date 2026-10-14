@@ -15,7 +15,7 @@ namespace TwiceSDK.Editor
     [CustomEditor(typeof(TwiceSettings))]
     public class TwiceSettingsEditor : UnityEditor.Editor
     {
-        static bool _project = true, _init = true, _modules = true, _identity = true, _analytics = true, _remote = true, _rateus, _env, _debug;
+        static bool _project = true, _init = true, _modules = true, _version = true, _identity = true, _analytics = true, _remote = true, _rateus, _env, _debug;
         bool _fetching;
         string _lastResponse;
 
@@ -56,6 +56,26 @@ namespace TwiceSDK.Editor
                 Prop("enablePushNotifications", "Notifications (Push)");
                 Prop("enableRateUs", "Rate Us");
                 EditorGUILayout.HelpBox("Kapalı bir modül init olmaz / ağ çağrısı yapmaz. Kullanmadığın modülü kapat.\nPush için ayrıca Firebase Messaging import edilmeli ve TWICE_FCM define eklenmeli.", MessageType.None);
+            });
+
+            Section(ref _version, "Version Check", () =>
+            {
+                using (new EditorGUI.DisabledScope(!s.enableVersionCheck))
+                {
+                    Prop("versionCheckRetryUntilAnswered", "Retry Until Answered");
+                    Prop("promptOptionalUpdate", "Prompt Optional Update");
+                    Prop("fallbackAppleAppId", "Fallback Apple App Id");
+                }
+                if (!s.enableVersionCheck)
+                    EditorGUILayout.HelpBox("Version Checker modülü kapalı: kontrol yapılmaz, Twice.VersionGatePassed hemen true olur.", MessageType.None);
+                else if (s.versionCheckRetryUntilAnswered)
+                    EditorGUILayout.HelpBox("Sıkı kapı: sunucu cevap vermeden Twice.VersionGatePassed true olmaz. İstek başarısızsa tekrar denenir " +
+                        "(2/4/8/15 sn, cihaz internete dönünce hemen; oyun da TwiceVersionChecker.RetryNow() çağırabilir). " +
+                        "Yükleme ekranı Twice.VersionGatePassed && !Twice.IsUpdateForced beklemeli.", MessageType.Info);
+                else
+                    EditorGUILayout.HelpBox("Tek deneme: istek başarısızsa 'güncelleme yok' sayılır.", MessageType.None);
+                if (s.enableVersionCheck && !s.promptOptionalUpdate)
+                    EditorGUILayout.HelpBox("Opsiyonel güncellemede pencere çıkmaz; yalnız zorunlu (minimum altı) güncelleme pencereyi açar.", MessageType.None);
             });
 
             Section(ref _identity, "Identity", () =>

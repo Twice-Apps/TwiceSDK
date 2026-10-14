@@ -43,10 +43,18 @@ namespace TwiceSDK
         void OnVersionChecked(UpdateStatus status)
         {
             if (!checkForUpdates) return;
-            if (status.UpdateAvailable && _prompt != null)
+            var settings = Resources.Load<TwiceSettings>(TwiceSettings.ResourceName);
+            bool promptOptional = settings == null || settings.promptOptionalUpdate;
+            if ((status.IsForced || (status.IsOptional && promptOptional)) && _prompt != null)
             {
+                if (string.IsNullOrEmpty(status.AppId) && settings != null && !string.IsNullOrEmpty(settings.fallbackAppleAppId))
+                    status.AppId = settings.fallbackAppleAppId.Trim();
                 Debug.Log("[Twice] Update " + status.Action + " — showing prompt.");
                 _prompt.Show(status);
+            }
+            else if (status.IsOptional)
+            {
+                Debug.Log("[Twice] Optional update — no prompt (TwiceSettings > Prompt Optional Update is off).");
             }
             else
             {

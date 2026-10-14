@@ -19,6 +19,9 @@ namespace TwiceSDK.VersionCheck
         public UpdateAction Action;
         public string AppId;    // iOS App Store numeric id (for itms-apps://…/id{AppId})
         public string BundleId; // platform bundle id (for market://details?id={BundleId})
+        /// <summary>True when the backend actually answered. False when the request failed (offline, timeout,
+        /// server error); <see cref="Action"/> is then None without meaning "no update".</summary>
+        public bool Answered;
         public bool UpdateAvailable => Action != UpdateAction.None;
         public bool IsForced => Action == UpdateAction.Forced;
         public bool IsOptional => Action == UpdateAction.Optional;
@@ -48,6 +51,21 @@ namespace TwiceSDK.VersionCheck
             get { return _buildNumber ?? (_buildNumber = ResolveBuildNumber()); }
         }
 
+        // ---- Retry request (TwiceSettings > Retry Until Answered) -------------
+
+        static bool _retryRequested;
+
+        /// <summary>Ask a waiting "Retry Until Answered" version check to try again now, e.g. when the game's own
+        /// connection check sees the network come back. Does nothing when no retry is waiting.</summary>
+        public static void RetryNow() { _retryRequested = true; }
+
+        internal static bool TakeRetryRequest()
+        {
+            if (!_retryRequested) return false;
+            _retryRequested = false;
+            return true;
+        }
+
         // ---- Check API ------------------------------------------------------
 
         /// <summary>Check using the API key + endpoint from the TwiceSettings asset.</summary>
@@ -71,7 +89,8 @@ namespace TwiceSDK.VersionCheck
                 if (string.IsNullOrEmpty(apiKey))
                 {
                     Debug.LogWarning("[TwiceVersionChecker] No API key — skipping version check.");
-                    onResult?.Invoke(default);
+                    // Nothing to ask: not a failed request, so a strict gate does not wait forever.
+                    onResult?.Invoke(new UpdateStatus { Action = UpdateAction.None, AppId = "", BundleId = "", Answered = true });
                     return;
                 }
 
@@ -217,6 +236,7 @@ namespace TwiceSDK.VersionCheck
                                       : UpdateAction.None;
                         status.AppId    = (string)j["app_id"] ?? "";
                         status.BundleId = (string)j["bundle_id"] ?? "";
+                        status.Answered = true;
                     }
                     catch (Exception e) { Debug.LogWarning("[TwiceVersionChecker] parse failed: " + e); }
                 }

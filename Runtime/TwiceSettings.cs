@@ -89,6 +89,20 @@ namespace TwiceSDK
                  "optionally behind a 'do you like the game?' gate. Call TwiceRateUs.Show() from your game. When off, that call is a no-op.")]
         public bool enableRateUs = true;
 
+        [Header("Version Check")]
+        [Tooltip("Strict gate. On: a version check that gets no answer (offline, timeout, server error) is retried " +
+                 "(2, 4, 8, 15 s, then every 15 s; at once when the device comes back online) instead of counting as " +
+                 "'no update', and Twice.VersionGatePassed stays false until a real answer arrives. Make the loading " +
+                 "screen wait for Twice.VersionGatePassed. Off (default): one attempt; a failure counts as 'no update'.")]
+        public bool versionCheckRetryUntilAnswered = false;
+
+        [Tooltip("Show the update window for an optional update too (below the panel's 'latest' but not below " +
+                 "'minimum'). Off: only a forced update shows it; an optional one lets the game open without a window.")]
+        public bool promptOptionalUpdate = true;
+
+        [Tooltip("iOS App Store numeric id for the Update button when the panel's Settings have none (optional).")]
+        public string fallbackAppleAppId = "";
+
         [Header("Rate Us")]
         [Tooltip("Direct: show the native review immediately. AskFirst: ask 'do you like the game?' first — only 'yes' goes to the native review; 'no' just closes. AskFirst penceresinin metinleri prefab'te (Resources/TwiceRateUsPanel).")]
         public RateUsMode rateUsMode = RateUsMode.AskFirst;

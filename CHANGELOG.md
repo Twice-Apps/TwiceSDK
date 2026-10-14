@@ -3,6 +3,23 @@
 All notable changes to the Twice SDK are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.11.0] - 2026-10-14
+### Added
+- **Strict version gate** (opt-in, `TwiceSettings > Version Check > Retry Until Answered`): a version check
+  that gets no answer (offline, timeout, server error) is retried — 2, 4, 8, 15 s, then every 15 s, at
+  once when the device comes back online or the game calls `TwiceVersionChecker.RetryNow()` — instead of
+  counting as "no update". Analytics and remote config start as before; only the gate waits.
+- `Twice.VersionGatePassed`, `Twice.IsUpdateForced`, `Twice.OnVersionGatePassed`: what a loading screen
+  waits on (`VersionGatePassed && !IsUpdateForced`). Also set without the strict gate (then a failed
+  request counts as "no update", as before).
+- `TwiceSettings > Prompt Optional Update` (default on): off shows the update window only for a forced
+  update; an optional one opens the game without a window.
+- `TwiceSettings > Fallback Apple App Id`: store link for the Update button when the panel has no iOS App ID.
+- `UpdateStatus.Answered`: true when the backend answered (false for a failed request).
+### Unchanged
+- With the new settings at their defaults the SDK behaves exactly like 1.10: one attempt, every update
+  (optional or forced) shows the window when `TwiceSDK > Check For Updates` is on.
+
 ## [1.10.0] - 2026-10-09
 ### Changed
 - **Twice Package Hub** redesigned in UI Toolkit: tabs (Kütüphane / Twice / Yüklü / Yükle / Toplu
