@@ -3,6 +3,20 @@
 All notable changes to the Twice SDK are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.11.1] - 2026-12-10
+### Fixed
+- **A/B experiments when the game fetches remote config itself in RequireBootstrap mode.** A
+  `TwiceRemoteConfig.Fetch()` made before `Twice.Initialize()` had brought analytics up — typically from a
+  loading screen's `Start`, which can run before `TwiceBootstrap.Start` — went out without `X-User-Id`:
+  the backend returned the base config and the player was never enrolled (no variant values, no
+  `experiment_assigned`, no `ab_group`). The fetch now gives `TwiceBootstrap` one frame to start the SDK
+  and, while the SDK is initialising with analytics on, waits for the player id (at most 30 s, normally
+  one version-check round trip) before sending.
+### Unchanged
+- Auto initialization, and RequireBootstrap with `autoFetchRemoteConfig` on, already fetched after
+  analytics. A game that keeps the SDK gated (`Twice.Initialize()` not called yet) or has analytics off
+  is not held up: its fetch goes out at once, without experiments, as before.
+
 ## [1.11.0] - 2026-10-14
 ### Added
 - **Strict version gate** (opt-in, `TwiceSettings > Version Check > Retry Until Answered`): a version check

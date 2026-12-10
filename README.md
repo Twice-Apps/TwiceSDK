@@ -105,6 +105,13 @@ TwiceRemoteConfig.OnExperimentChanged += a => Debug.Log(a == null ? "left experi
 ```
 Do not set `ab_group` yourself any more — the SDK owns it.
 
+The player id comes from analytics. With `RequireBootstrap`, a `TwiceRemoteConfig.Fetch()` made before
+`TwiceBootstrap` has started the SDK (for example from your loading screen's `Start`) waits for that id —
+normally one version-check round trip, at most 30 s — so the player is still enrolled (since 1.11.1).
+If the SDK stays gated (`Twice.Initialize()` not called) or analytics is off, the fetch goes out at once
+and returns the base config. Apply the fetched values before gameplay starts: a variant that only takes
+effect on the second launch misses the first session.
+
 ## Wallet (panel gives / takes currency)
 The panel (Wallet module, or Players → player) queues grants — "+100 coin", "−50 gem" — for a
 player. The game owns the balance, so it registers each currency once; the SDK pulls the player's

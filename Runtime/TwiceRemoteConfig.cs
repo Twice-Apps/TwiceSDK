@@ -68,7 +68,11 @@ namespace TwiceSDK.RemoteConfig
             TwiceRemoteConfigRunner.Instance.Configure(apiKey, endpointBaseUrl);
         });
 
-        /// <summary>Fetch the latest config from the backend. <paramref name="onComplete"/>(true) on success.</summary>
+        /// <summary>
+        /// Fetch the latest config from the backend. <paramref name="onComplete"/>(true) on success.
+        /// Called while the SDK is still starting (RequireBootstrap, before analytics is up), the request
+        /// waits for the player id (at most 30 s) so a running A/B experiment still applies.
+        /// </summary>
         public static void Fetch(Action<bool> onComplete = null) => Guard(() =>
         {
             TwiceRemoteConfigRunner.EnsureExists();
@@ -181,9 +185,43 @@ namespace TwiceSDK.RemoteConfig
             StartCoroutine(FetchRoutine(cb));
         }
 
+        // A/B: the backend layers a running experiment's variant only on identified requests (X-User-Id),
+        // and the id comes from the analytics runner. In RequireBootstrap mode that runner is created in
+        // step 2 of Twice.Initialize, after the version check answers, so a Fetch made earlier (typically
+        // a loading screen's Start, which may even run before TwiceBootstrap.Start) went out anonymous and
+        // the player never entered an experiment. Before sending, give TwiceBootstrap one frame to start
+        // the SDK, then, while the SDK is initialising with analytics on, wait for the id (bounded).
+        // A game that keeps the SDK gated (Initialize not called yet, e.g. until consent) is not held up.
+        internal const float IdentityWaitSeconds = 30f;
+
+        static bool HasIdentity()
+        {
+            var a = TwiceAnalyticsRunner.Instance;
+            return a != null && !string.IsNullOrEmpty(a.UserId);
+        }
+
+        IEnumerator WaitForIdentity()
+        {
+            if (HasIdentity()) yield break;
+            yield return null; // TwiceBootstrap.Start may run in this same frame, after the caller's Start
+
+            var s = Resources.Load<TwiceSettings>(TwiceSettings.ResourceName);
+            bool analyticsOn = s != null && s.enableAnalytics;
+            float waited = 0f;
+            while (!HasIdentity() && Twice.IsInitialized && analyticsOn && waited < IdentityWaitSeconds)
+            {
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            if (!HasIdentity() && Twice.IsInitialized && analyticsOn)
+                Debug.LogWarning("[TwiceRemoteConfig] No player id after " + IdentityWaitSeconds + " s; fetching without it (no A/B experiment for this fetch).");
+        }
+
         IEnumerator FetchRoutine(Action<bool> cb)
         {
             _fetching = true;
+            yield return WaitForIdentity();
             string url = _endpointBaseUrl.TrimEnd('/') + "/sdk/config";
             using (var req = UnityWebRequest.Get(url))
             {
